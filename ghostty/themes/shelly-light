@@ -1,0 +1,21 @@
+background = #eff1f5
+foreground = #4c4f69
+cursor-color = #4c4f69
+split-divider-color = #bcc0cc
+
+palette = 0=#4c4f69
+palette = 1=#c01c28
+palette = 2=#2d7b2e
+palette = 3=#a56707
+palette = 4=#1954cf
+palette = 5=#7030cf
+palette = 6=#0e7c86
+palette = 7=#3b3e52
+palette = 8=#5c5f77
+palette = 9=#b8174c
+palette = 10=#26943a
+palette = 11=#c96f1e
+palette = 12=#155db3
+palette = 13=#8839ef
+palette = 14=#0d8f99
+palette = 15=#6c6f85

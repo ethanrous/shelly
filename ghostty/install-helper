@@ -1,0 +1,57 @@
+#!/bin/bash
+# Builds ghostty/<name>.swift and runs it at login as a launchd agent. Usage: install-helper <name>
+set -euo pipefail
+
+name=$1
+shelly=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+source=$shelly/ghostty/$name.swift
+binary=$HOME/.local/bin/ghostty-$name
+label=com.shelly.ghostty-$name
+agent=$HOME/Library/LaunchAgents/$label.plist
+domain=gui/$(id -u)
+
+if ! command -v swiftc >/dev/null; then
+	echo "install-helper: swiftc not found, skipping" >&2
+	exit 0
+fi
+
+rebuilt=false
+if [[ ! -x $binary || $source -nt $binary ]]; then
+	mkdir -p "$(dirname "$binary")"
+	swiftc -O -o "$binary" "$source"
+	rebuilt=true
+fi
+
+plist=$(
+	cat <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>$label</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>$binary</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+	<key>StandardErrorPath</key>
+	<string>$HOME/Library/Logs/ghostty-$name.log</string>
+</dict>
+</plist>
+EOF
+)
+
+if [[ ! -f $agent || "$(cat "$agent")" != "$plist" ]]; then
+	mkdir -p "$(dirname "$agent")"
+	printf '%s\n' "$plist" >"$agent"
+	launchctl bootout "$domain/$label" 2>/dev/null || true
+	launchctl bootstrap "$domain" "$agent"
+elif $rebuilt; then
+	launchctl kickstart -k "$domain/$label"
+fi
